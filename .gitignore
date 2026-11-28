@@ -10,10 +10,8 @@ uploads/
 results/
 *.log
 
-# Bộ dữ liệu của Anh Quân (data/images + data/ground_truth) là sản phẩm bàn giao
-# cho cả nhóm nên KHÔNG ignore - tổng khoảng 0.5 MB.
-# data/images/
-# data/ground_truth/
+# Giữ 7 ảnh hiện tại, nhãn tham chiếu và metadata trong Git.
+# Trạng thái nhãn được ghi trong data/dataset_manifest.csv.
 
 # Excel kế hoạch nội bộ (nếu muốn giữ private)
 # Ke_Hoach_Phan_Chia_Cong_Viec_HSV_Nhom_5_Nguoi.xlsx
@@ -26,5 +24,13 @@ Thumbs.db
 *.txt
 !requirements.txt
 
-# File lock tạm của Excel (~$...) - không phải nội dung dự án
-~$*.xlsx
+# File tạm của Microsoft Office
+~$*
+~WRL*.tmp
+*.tmp
+*.temp
+
+# Các bản sao lưu cấu hình/mã nguồn do editor tạo
+*.swp
+*.swo
+*~

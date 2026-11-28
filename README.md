@@ -1,411 +1,103 @@
-# HSV Color Segmentation - Tách và Nhận Biết Màu
+# Phân đoạn vùng màu mục tiêu trong không gian HSV
 
-**Ứng dụng Web xử lý ảnh: Phân đoạn màu trong không gian HSV với các phép toán hình thái học**
+Ứng dụng web Flask xử lý ảnh theo chuỗi **BGR → HSV → mặt nạ thô → lọc trung vị → hình thái học**. Người dùng chọn màu mục tiêu và điều chỉnh ngưỡng; chương trình chọn các vùng màu phù hợp. Nhiều vật hoặc nền có màu tương tự có thể cùng được chọn. Chương trình không nhận dạng danh tính vật thể hay tự suy ra tên màu của một vật chưa biết.
 
-## 📋 Tổng Quan
+## Chạy ứng dụng
 
-Ứng dụng này cho phép người dùng:
-1. Tải ảnh từ máy tính
-2. Chuyển đổi ảnh BGR sang không gian màu HSV
-3. Phân đoạn vùng ảnh theo màu mục tiêu
-4. Khử nhiễu sử dụng Median Filter
-5. Xử lý hình thái học (Morphological Operations)
-6. Đánh giá hiệu suất so với Ground Truth
-7. Tải xuống các kết quả
+Yêu cầu Python và các thư viện trong `requirements.txt`.
 
-## 🛠️ Công Nghệ Sử Dụng
-
-- **Backend**: Python 3.14 + Flask
-- **Xử Lý Ảnh**: OpenCV, NumPy
-- **Frontend**: HTML5, CSS3, JavaScript
-- **Biểu Đồ**: Chart.js (nếu cần)
-
-## 📁 Cấu Trúc Dự Án
-
-```
-HSV-Color-Segmentation/
-├── main.py                      # Flask backend chính
-├── requirements.txt             # Các thư viện cần thiết
-├── data_loader.py              # Module đọc dữ liệu (Anh Quân)
-├── hsv_segment.py              # Module phân đoạn HSV (Mạnh Quân)
-├── median_filter.py            # Module lọc Median (Anh Tuấn)
-├── morphology.py               # Module hình thái học (Quốc Anh)
-├── evaluation.py               # Module đánh giá (Hoàn)
-├── experiment.py               # Module thực nghiệm (Hoàn)
-├── templates/
-│   └── index.html              # Trang web chính
-├── static/
-│   ├── css/
-│   │   └── style.css           # CSS styling
-│   └── js/
-│       └── app.js              # JavaScript frontend
-├── tests/
-│   ├── test_data.py            # Test data_loader
-│   ├── test_hsv.py             # Test hsv_segment
-│   ├── test_evaluation.py       # Test evaluation
-│   ├── test_median.py           # Test median_filter (Anh Tuấn)
-│   └── fixtures/median/         # Ảnh kiểm thử Median Filter (Anh Tuấn)
-├── scripts/
-│   ├── generate_dataset.py     # Sinh bộ ảnh + Ground Truth (Anh Quân)
-│   ├── make_report_figures.py  # Sinh hình minh họa cho báo cáo (Anh Quân)
-│   ├── run_hsv_comparison.py   # Thực nghiệm so sánh ngưỡng HSV (Mạnh Quân)
-│   └── run_median_comparison.py # Thực nghiệm so sánh kernel Median (Anh Tuấn)
-├── data/
-│   ├── README.md               # Tiêu chí chọn ảnh, quy ước, schema metadata
-│   ├── metadata.csv            # Mô tả tình huống từng ảnh
-│   ├── images/                 # Ảnh đầu vào (10 ảnh JPG)
-│   └── ground_truth/           # Ground Truth Mask (10 ảnh PNG nhị phân)
-├── report/
-│   ├── data.md                 # Báo cáo phần dữ liệu (Anh Quân)
-│   ├── median.md               # Báo cáo phần Median Filter (Anh Tuấn)
-│   ├── median_theory.md        # Lý thuyết Median Filter (Anh Tuấn)
-│   └── figures/                # Hình minh họa thật cho báo cáo
-├── README_module.md            # Hướng dẫn tích hợp từng module (Anh Tuấn)
-├── module_contracts.md         # Hợp đồng giao diện chung của dự án
-├── uploads/                    # Thư mục upload tạm thời
-└── results/                    # Kết quả thực nghiệm
+```powershell
+python -m pip install -r requirements.txt
+python -X utf8 main.py
 ```
 
-## 🚀 Cài Đặt và Chạy
+Mở http://127.0.0.1:5000. Tùy chọn `-X utf8` tránh lỗi in tiếng Việt trên Windows. Server dùng cho demo cục bộ.
 
-### 1. Cài Đặt Môi Trường
+## Bộ ảnh hiện tại
 
-```bash
-# Tạo môi trường ảo (tùy chọn nhưng khuyên dùng)
-python -m venv venv
+`data/images/` chứa 7 ảnh: táo xanh (`apple_green.jpg`), táo đỏ (`apple_red.jpg`), bóng xanh (`ball_blue.jpg`), cà tím (`eggplant_purple.jpg`), chanh (`lemon_yellow.jpg`), cam (`orange.jpg`), và `pngtree-pink-rectangular.jpg`.
 
-# Kích hoạt môi trường ảo
-# Windows:
-venv\Scripts\activate
-# macOS/Linux:
-source venv/bin/activate
+`data/dataset_manifest.csv` là danh mục chính; `data/metadata.csv` là bản thông tin tóm tắt được sinh lại từ danh mục. Kích thước và SHA-256 lấy trực tiếp từ tệp. Màu mục tiêu ban đầu được gợi ý theo tên ảnh, cần kiểm tra bằng mắt. Loại ảnh (chụp hay đồ họa), nguồn và quyền sử dụng chưa xác minh được ghi `unknown`.
+
+`data/ground_truth/` hiện có 7 PNG nhị phân cùng kích thước ảnh gốc, được lấy từ bản nháp GrabCut BGR (không dùng dự đoán HSV). Các nhãn mang `annotation_method=automatic_grabcut`, `review_status=pending_review`; chưa được kiểm tra hoặc sửa thủ công nên chưa phải nhãn chuẩn đã duyệt. Ảnh chồng biên và hồ sơ phương pháp nằm trong `results/annotation_review/`.
+
+Chưa có Accuracy/IoU được xác thực bằng nhãn chuẩn cho bộ mới. `results/provisional_dataset/` chứa chỉ số so với nhãn tự động, được đánh dấu `provisional_grabcut_agreement_only`. Báo cáo và kết quả trước đây trong `report/`, `results/`, `docs/REPORT/` thuộc bộ dữ liệu trước, không dùng để kết luận chất lượng bộ mới. Các script cũ về dữ liệu tổng hợp và freeze phục vụ quy trình cũ; luồng hiện tại dùng các lệnh bên dưới.
+
+## Sử dụng đầy đủ chức năng
+
+1. Tải một ảnh từ `data/images/` ở tab Tải Ảnh.
+2. Chọn màu và chỉnh H/S/V. OpenCV dùng H 0–179, S/V 0–255; đỏ có thể cần hai khoảng Hue.
+3. Xử lý ảnh: xem ba mặt nạ và ảnh màu đã áp mặt nạ cuối.
+4. Chọn cửa sổ Median, phép Opening/Closing/co/giãn, hình dạng và kích thước kernel; áp dụng lại để xem thay đổi.
+5. Tab So Sánh Ngưỡng chạy 2–6 cấu hình trên cùng ảnh với hậu xử lý cố định. Ba bộ hẹp/vừa/rộng của script thay đổi đồng thời H/S/V, không cô lập ảnh hưởng riêng của Hue.
+6. Tải đúng nhãn tham chiếu để xem Accuracy và IoU ở cả ba bước. Các chỉ số lớn bên dưới vẫn mô tả mặt nạ cuối. Không có nhãn thì không công bố cấu hình tốt nhất theo chất lượng.
+7. Tải từng mặt nạ hoặc xuất ZIP gồm ảnh đã tách, mặt nạ, cấu hình và thông tin lần chạy. Chỉ số không có nhãn được ghi N/A.
+
+Median giúp loại nhiễu xung nhưng có thể xóa nét mảnh và thay đổi biên. Opening loại các vùng trắng nhỏ; Closing lấp lỗ/khe nhỏ tùy kernel. Các bước này không bảo đảm tăng IoU trên mọi ảnh. Một ảnh sạch có thể không thay đổi sau lọc.
+
+## Cập nhật danh mục và chạy cả bộ ảnh
+
+```powershell
+python -X utf8 scripts/prepare_current_dataset.py
+python -X utf8 scripts/run_current_dataset.py
 ```
 
-### 2. Cài Đặt Thư Viện
+Lệnh đầu quét ảnh hiện có, cập nhật kích thước/hash và giữ các khai báo nhãn đang có. Không tạo nhãn, không tự duyệt. Lệnh sau chạy ba cấu hình × ba bước cho từng ảnh, lưu vào `results/current_dataset/`: mặt nạ, `segmented.png`, cấu hình, `metrics.csv`, `results.json`. Đồng thời kiểm tra các API tải ảnh, xử lý, so sánh, tải mặt nạ và xuất ZIP. Chỉ số bỏ trống nếu chưa có nhãn độc lập được duyệt. Đây là so sánh khảo sát, không phải kiểm tra trên tập độc lập để chứng minh khả năng tổng quát.
 
-```bash
-pip install -r requirements.txt
+## Kiểm tra và sửa nhãn hiện có
+
+Mở http://127.0.0.1:5000/review (hoặc `/review` trên cổng ứng dụng đang chạy). Trang này liệt kê đúng bộ ảnh trong manifest, hiển thị ảnh gốc và lớp phủ nhãn. Chọn Tô thêm/Xóa, điều chỉnh cỡ bút, phóng to 100–200% để sửa đường biên; có hoàn tác nét và tải PNG. Lưu nháp hoặc ghi tên người thực sự kiểm tra, ghi chú và xác nhận để duyệt. Bản nhãn trước được sao lưu vào `results/annotation_review/backups/`; lịch sử thực tế nằm trong `review_log.jsonl`. Nhãn được sửa qua công cụ mang phương pháp `assisted_raster` vì bắt đầu từ GrabCut, không phải vẽ độc lập từ đầu. Duyệt chỉ là xác nhận của người dùng cục bộ, không có người đánh giá thứ hai tự động.
+
+Các nhãn đã duyệt được đặt `split=tuning` vì bộ 7 ảnh cũng dùng để thử ngưỡng. Sau khi duyệt, chạy lại:
+
+```powershell
+python -X utf8 scripts/run_current_dataset.py
+python -X utf8 scripts/summarize_current_results.py
 ```
 
-### 3. Chạy Ứng Dụng
+Phân tích bằng số nằm ở `results/current_dataset/analysis_vi.md`. Chạy `scripts/summarize_current_results.py --include-provisional` để xem riêng phân tích mức trùng với nhãn nháp ở `results/provisional_dataset/analysis_vi.md`. Các nhận định vị trí lỗi cụ thể phải được kiểm tra từ ảnh; script không tự tuyên bố đã nhìn hoặc sửa nhãn.
 
-```bash
-python main.py
+## Tạo nhãn tham chiếu
+
+Mở http://127.0.0.1:5000/annotate để vẽ polygon từ ảnh gốc, thêm/trừ vùng và tải nhãn nháp. Công cụ không tải dự đoán HSV. Nhãn polygon cần kiểm tra kỹ biên, đặc biệt chi tiết nhỏ. Công cụ xuất PNG RGB nhị phân; chuyển sang PNG một kênh bằng:
+
+```powershell
+python -X utf8 scripts/import_annotation.py --image apple_red --mask "C:\path\apple_red_draft.png" --annotator "Ten nguoi gan nhan" --replace-provisional
 ```
 
-Ứng dụng sẽ chạy tại: **http://localhost:5000**
+Nhãn vẫn ở `pending_review`. Xem ảnh chồng nhãn, xác nhận đúng màu và đường biên; ghi trong manifest `annotation_method`, `annotator`, `annotation_version`, `review_status=approved`, `status=approved`, `split=tuning` hoặc `final_test`. Chỉ duyệt sau khi đã kiểm tra thực tế. Cập nhật lại danh mục rồi chạy lại bộ ảnh. Nguồn dữ liệu vẫn được ghi riêng, việc duyệt nhãn không chứng minh nguồn ảnh.
 
-### 4. Chạy Tests
+Nếu chỉ có 7 ảnh để thử tham số và chấm điểm, mô tả kết quả là khảo sát trên ảnh mẫu. Muốn đánh giá độc lập, chốt tham số bằng tập tuning và giữ tập final_test riêng. Không dùng mặt nạ HSV làm đáp án. Xem `data/annotation_policy.md`.
 
-```bash
-# Chạy tất cả test
-python -m pytest tests/
+## Kiểm tra mở rộng trên đúng 7 ảnh
 
-# Hoặc chạy từng test file
-python -m unittest tests.test_data
-python -m unittest tests.test_hsv
-python -m unittest tests.test_evaluation
-python -m unittest tests.test_median
+Không bổ sung ảnh khác. Chạy:
 
-# Sinh lại ảnh kiểm thử của Median Filter và ảnh so sánh kernel
-python tests/fixtures/median/generate_fixtures.py
-python scripts/run_median_comparison.py
+```powershell
+python -X utf8 scripts/exercise_seven_images.py
+python -X utf8 scripts/check_seven_browser.py
 ```
 
-## 📖 Hướng Dẫn Sử Dụng
+Lệnh đầu kiểm tra 15 pipeline/ảnh: mặt nạ sau Median không hình thái học; bốn phép Opening/Closing/co/giãn với ba hình kernel; hai chuỗi kết hợp có kernel và số lần lặp khác nhau. Tổng cộng 105 pipeline trên 7 ảnh, không phải mọi tổ hợp tham số hợp lệ. Kết quả trong `results/seven_image_checks/`.
 
-### Bước 1: Tải Ảnh
-1. Nhấp vào tab "📤 Tải Ảnh"
-2. Kéo thả hoặc click để chọn file ảnh (JPG, PNG, BMP, TIFF)
-3. Hỗ trợ ảnh tối đa 50MB
+Script còn tạo mặt nạ GrabCut từ màu BGR và giả định nền biên sáng, không dùng HSV. Đây là **nhãn tự động chưa duyệt**, không phải nhãn tham chiếu độc lập. Nó có thể lấy cả lá/cuống, vùng khác màu, bỏ sót vật chạm biên và lỗi chi tiết do giảm kích thước. Nhãn này chỉ dùng để thử API đánh giá. Các số liệu có tên `draft_agreement_only` chỉ đo mức trùng với thuật toán GrabCut, không chứng minh phân đoạn đúng. ZIP có chữ `UNREVIEWED_GT` cũng chỉ chứa chỉ số tham khảo này. Nhãn trong `data/ground_truth/` hiện được sao chép từ các bản nháp này với trạng thái `pending_review`, không đánh dấu approved. Xem ảnh chồng ở `results/annotation_review/` trước khi sửa và duyệt nhãn. Có thể tái lập việc đưa nhãn nháp vào danh mục và chấm điểm tạm bằng:
 
-### Bước 2: Phân Đoạn HSV
-1. Nhấp vào tab "🎨 Phân Đoạn HSV"
-2. Điều chỉnh các thanh trượt:
-   - **Hue Range 1 & 2**: Để tách màu (VD: Đỏ = 0-10 + 170-180)
-   - **Saturation**: Độ bão hòa màu
-   - **Value**: Độ sáng
-3. Nhấp "🔄 Xử Lý Ảnh" để xem kết quả
-
-### Bước 3: Lọc Median
-1. Tab "🔧 Lọc Median"
-2. Chọn kích thước kernel (3x3 đến 9x9)
-3. Kernel lớn hơn = khử nhiễu nhiều hơn
-
-### Bước 4: Morphology
-1. Tab "✨ Morphology"
-2. Chọn kích thước kernel
-3. Chọn phép toán:
-   - **Closing**: Lấp kín lỗ nhỏ bên trong
-   - **Opening**: Loại bỏ vùng nhỏ
-
-### Bước 5: Đánh Giá
-1. Tab "📊 Đánh Giá"
-2. Tải Ground Truth Mask
-3. Nhấp "🔍 Đánh Giá"
-4. Xem kết quả chỉ số và biểu đồ
-
-### Bước 6: Tải Xuống
-1. Tab "📁 Kết Quả"
-2. Tải Mask (Thô, Median, hoặc Cuối)
-
-## 📊 Chỉ Số Đánh Giá
-
-Ứng dụng cung cấp các chỉ số:
-
-- **Pixel Accuracy**: Tỷ lệ pixel phân đoạn đúng
-- **IoU (Jaccard)**: Giao/Hợp (Intersection over Union)
-- **Precision**: Độ chính xác (TP / (TP + FP))
-- **Recall**: Độ nhạy (TP / (TP + FN))
-- **F1 Score**: Trung bình điều hòa Precision/Recall
-- **Specificity**: Độ đặc hiệu (TN / (TN + FP))
-
-Confusion Matrix:
-- **TP**: True Positives (dự đoán đúng là đối tượng)
-- **TN**: True Negatives (dự đoán đúng là nền)
-- **FP**: False Positives (dự đoán sai, coi nền là đối tượng)
-- **FN**: False Negatives (dự đoán sai, coi đối tượng là nền)
-
-## 📚 Chi Tiết Các Module
-
-### 1. data_loader.py (Anh Quân)
-**Chức năng**: Đọc ảnh BGR và Ground Truth Mask
-
-```python
-from src.data_loader import DataLoader
-
-loader = DataLoader("data/images", "data/ground_truth", "data/metadata.csv")
-image_bgr, gt_mask = loader.load_image_gt_pair("img_01_red_circle_light_bg.jpg",
-                                                "img_01_red_circle_light_bg.png")
+```powershell
+python -X utf8 scripts/populate_provisional_annotations.py
+python -X utf8 scripts/run_current_dataset.py --include-provisional
 ```
 
-**API:**
-- `load_image(path)`: Đọc ảnh BGR (H, W, 3)
-- `load_ground_truth(path)`: Đọc GT Mask (H, W)
-- `load_image_gt_pair(img_path, gt_path)`: Đọc cặp
-- `build_dataset()`: Dựng danh sách cặp (ảnh, GT) có trên đĩa
-- `load_metadata()`: Đọc `data/metadata.csv`
-- `get_metadata_by_id(image_id)`: Tra cứu metadata theo mã ảnh
-- `validate_pair(img, gt)`: Kiểm tra 1 cặp theo tiêu chí bàn giao
-- `check_data_integrity()`: Kiểm tra tính toàn vẹn dữ liệu
-- `full_check()`: Kiểm tra toàn diện trước khi bàn giao
+Kết quả tạm nằm riêng trong `results/provisional_dataset/`; lệnh chạy mặc định vẫn chỉ chấm nhãn đã duyệt.
 
-### 2. hsv_segment.py (Mạnh Quân)
-**Chức năng**: Chuyển BGR → HSV, phân đoạn màu
+Lệnh thứ hai dùng Chromium để tải từng ảnh, chọn màu, xử lý, đổi Median, bật Opening và xuất ZIP qua giao diện. Ảnh chụp màn hình và kết quả kiểm tra được lưu cùng thư mục. Cần cài Playwright và Chromium nếu máy chưa có.
 
-```python
-from hsv_segment import HSVSegmenter
+## Cấu trúc chính
 
-config = {
-    'hue_ranges': [[0, 10], [170, 180]],
-    'saturation': [100, 255],
-    'value': [100, 255],
-}
-segmenter = HSVSegmenter(config)
-mask_raw, hsv_image = segmenter.segment(image_bgr)
-```
+- `main.py`: API Flask và xử lý từng ảnh/so sánh/xuất kết quả.
+- `src/`: HSV, Median, hình thái học, đánh giá và đọc dữ liệu.
+- `templates/`, `static/`: giao diện web và công cụ vẽ nhãn.
+- `data/`: ảnh, nhãn và danh mục hiện tại.
+- `scripts/prepare_current_dataset.py`, `scripts/run_current_dataset.py`, `scripts/import_annotation.py`: quy trình dữ liệu hiện tại.
+- `tests/`: kiểm thử; một số kiểm thử lịch sử còn giả định bộ 10 ảnh tổng hợp hoặc freeze cũ.
 
-**API:**
-- `bgr_to_hsv(image)`: Chuyển BGR → HSV
-- `create_mask(hsv_image)`: Tạo Mask từ HSV
-- `segment(image_bgr)`: Phân đoạn đầy đủ
-- `update_config(**kwargs)`: Cập nhật cấu hình
-
-### 3. median_filter.py (Anh Tuấn)
-**Chức năng**: Khử nhiễu Mask
-
-```python
-from src.median_filter import apply_median_filter, MedianFilter
-
-mask_filtered = apply_median_filter(mask_raw, kernel_size=3)   # hàm chuẩn
-mask_filtered = MedianFilter(kernel_size=5).filter(mask_raw)   # API lớp
-```
-
-**API:**
-- `apply_median_filter(mask_raw, kernel_size=3)`: Lọc trung vị, kiểm tra đầu vào nghiêm ngặt (uint8, 2D, giá trị 0/255; kernel lẻ >= 3)
-- `median_filter(mask_raw, kernel_size=3)`: alias của hàm trên
-- `compare_kernels(mask_raw, kernel_sizes=(3,5,7), ground_truth=None)`: so sánh các kernel
-- `filter(mask)`: Áp dụng lọc Median (lớp `MedianFilter`)
-- `set_kernel_size(size)`: Đặt kích thước kernel
-- `filter_with_comparison(mask)`: So sánh trước/sau
-
-Chi tiết: [`README_module.md`](README_module.md) · Báo cáo: [`report/median.md`](report/median.md)
-
-### 4. morphology.py (Quốc Anh)
-**Chức năng**: Xử lý hình thái học
-
-```python
-from morphology import MorphologyOperator
-
-morph = MorphologyOperator(kernel_size=5, kernel_shape='ellipse')
-mask_open = morph.open(mask)
-mask_close = morph.close(mask)
-```
-
-**API:**
-- `erode(mask, iterations)`: Erosion
-- `dilate(mask, iterations)`: Dilation
-- `open(mask, iterations)`: Opening
-- `close(mask, iterations)`: Closing
-- `apply_operation(mask, operation, iterations)`: Phép toán tuỳ ý
-
-### 5. evaluation.py (Hoàn)
-**Chức năng**: Đánh giá hiệu suất
-
-```python
-from evaluation import SegmentationEvaluator
-
-evaluator = SegmentationEvaluator()
-metrics = evaluator.compute_metrics(pred_mask, gt_mask)
-print(f"Accuracy: {metrics['pixel_accuracy']:.2%}")
-print(f"IoU: {metrics['iou']:.2%}")
-```
-
-**API:**
-- `compute_confusion_matrix(pred, gt)`: TP, TN, FP, FN
-- `compute_pixel_accuracy(pred, gt)`: Độ chính xác pixel
-- `compute_iou(pred, gt)`: IoU
-- `compute_metrics(pred, gt)`: Tất cả chỉ số
-- `create_visualization(pred, gt)`: Ảnh visualize
-
-### 6. experiment.py (Hoàn)
-**Chức năng**: Chạy thực nghiệm với nhiều cấu hình
-
-```python
-from experiment import ExperimentRunner
-
-runner = ExperimentRunner(results_dir="results")
-configs = [
-    {'hsv': {...}, 'median': {...}, 'morphology': {...}},
-]
-results = runner.run_batch_experiments(image_files, configs)
-runner.save_results_csv("results.csv")
-```
-
-## 🔍 Quy Ước Dữ Liệu
-
-1. **Ảnh**: BGR (3 kênh), uint8, đọc từ OpenCV
-2. **Mask**: Nhị phân (1 kênh), uint8, nền=0, đối tượng=255
-3. **HSV trong OpenCV**: H=0-180, S=0-255, V=0-255
-4. **Ground Truth**: Độc lập với dự đoán, tạo thủ công
-
-## ⚙️ Cấu Hình Màu Ví Dụ
-
-### Màu Đỏ
-```python
-config = {
-    'hue_ranges': [[0, 10], [170, 180]],
-    'saturation': [100, 255],
-    'value': [100, 255],
-}
-```
-
-### Màu Xanh Lá
-```python
-config = {
-    'hue_ranges': [[40, 80]],
-    'saturation': [100, 255],
-    'value': [100, 255],
-}
-```
-
-### Màu Xanh Dương
-```python
-config = {
-    'hue_ranges': [[100, 130]],
-    'saturation': [100, 255],
-    'value': [100, 255],
-}
-```
-
-### Màu Vàng
-```python
-config = {
-    'hue_ranges': [[15, 40]],
-    'saturation': [100, 255],
-    'value': [100, 255],
-}
-```
-
-## 📊 Tạo Dữ Liệu Test
-
-Bộ dữ liệu chuẩn của nhóm (10 ảnh màu đỏ + Ground Truth + metadata) đã được bàn giao:
-
-```bash
-# Kiểm tra sức khỏe bộ dữ liệu
-python -m src.data_loader
-
-# Sinh lại bộ dữ liệu từ đầu (tất định, seed 42)
-python scripts/generate_dataset.py --output data --seed 42
-
-# Sinh hình minh họa cho báo cáo
-python scripts/make_report_figures.py
-```
-
-Chi tiết về bộ dữ liệu: [`data/README.md`](data/README.md) và [`report/data.md`](report/data.md).
-
-## 🐛 Khắc Phục Sự Cố
-
-### Lỗi: "No module named 'flask'"
-```bash
-pip install flask
-```
-
-### Lỗi: "No module named 'cv2'"
-```bash
-pip install opencv-python
-```
-
-### Lỗi: Port 5000 đã được sử dụng
-```python
-# Thay đổi port trong main.py
-app.run(debug=True, host='0.0.0.0', port=5001)
-```
-
-### Kích thước Mask không khớp
-- Kiểm tra Ground Truth và ảnh có cùng kích thước
-- Sử dụng `loader.check_data_integrity()` để kiểm tra
-
-## 📋 Danh Sách Công Việc 5 Thành Viên
-
-| Thành Viên | Module | File | Chức Năng | Trạng Thái |
-|---|---|---|---|---|
-| Hoàn | Đánh giá & Tích hợp | evaluation.py, experiment.py, main.py | Pixel Accuracy, IoU, thực nghiệm, tích hợp pipeline | ✅ |
-| Anh Quân | Dữ liệu | src/data_loader.py, tests/test_data.py, scripts/generate_dataset.py | Đọc ảnh, GT, metadata, kiểm tra dữ liệu, bộ ảnh 10 ảnh + GT | ✅ |
-| Mạnh Quân | HSV | src/hsv_segment.py, tests/test_hsv.py | BGR→HSV, ngưỡng, Mask thô | ✅ |
-| Anh Tuấn | Median | src/median_filter.py, tests/test_median.py, tests/fixtures/median/, scripts/run_median_comparison.py | Lọc trung vị, so sánh kernel 3/5/7 | ✅ |
-| Quốc Anh | Morphology | src/morphology.py | Erosion, Dilation, Opening, Closing | ✅ |
-
-## 📝 Phần Báo Cáo Mỗi Người
-
-Mỗi thành viên phải viết phần báo cáo tương ứng:
-
-- **Hoàn**: Đánh giá, thực nghiệm, kết quả, kết luận
-- **Anh Quân**: Dữ liệu, cách chọn ảnh, Ground Truth
-- **Mạnh Quân**: HSV, chọn ngưỡng, kết quả phân đoạn
-- **Anh Tuấn**: Median Filter, thử nghiệm kernel ([report/median.md](report/median.md))
-- **Quốc Anh**: Morphology, tác động các phép toán
-
-## 🔗 Tài Liệu Tham Khảo
-
-- OpenCV Documentation: https://docs.opencv.org/
-- HSV Color Space: https://en.wikipedia.org/wiki/HSL_and_HSV
-- Morphological Operations: https://en.wikipedia.org/wiki/Mathematical_morphology
-- Flask Documentation: https://flask.palletsprojects.com/
-
-## 📞 Hỗ Trợ
-
-Nếu gặp vấn đề:
-1. Kiểm tra lỗi trong terminal
-2. Xem logs trong `uploads/` folder
-3. Chạy tests để kiểm tra module
-
-## 📄 License
-
-Dự án cho mục đích giáo dục.
-
----
-
-**Phiên bản**: 1.0  
-**Cập nhật lần cuối**: 2024  
-**Nhóm**: HSV Color Segmentation Project
+Các chỉ số: Pixel Accuracy = (TP + TN)/N; IoU = TP/(TP + FP + FN). Nền lớn có thể làm Accuracy cao dù bỏ sót đối tượng, nên đọc cùng IoU và ảnh sai khác. Mẫu số bằng 0 hiện được quy ước trả 0.

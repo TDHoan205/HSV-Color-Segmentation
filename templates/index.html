@@ -140,7 +140,12 @@
                 
                 <div class="card">
                     <h3>Kết Quả Phân Đoạn</h3>
+                    <p class="info">Chọn các vùng thuộc màu mục tiêu. Nhiều vật hoặc nền cùng màu có thể cùng được chọn.</p>
                     <div class="image-grid">
+                        <div class="image-item">
+                            <h4>Ảnh màu đã tách (sau hình thái học)</h4>
+                            <img id="segmentedImage" src="" alt="Ảnh màu áp mặt nạ cuối">
+                        </div>
                         <div class="image-item">
                             <h4>Mask Thô (Raw)</h4>
                             <img id="maskRaw" src="" alt="Mask Raw">
@@ -288,9 +293,11 @@
             <section id="evaluation" class="tab-content">
                 <div class="card">
                     <h3>📊 Đánh Giá Kết Quả</h3>
+                    <p><a href="/review" target="_blank" rel="noopener">Kiểm tra và sửa nhãn của 7 ảnh</a> — xem ảnh gốc, tô/xóa và lưu trạng thái duyệt. <a href="/annotate" target="_blank" rel="noopener">Vẽ nhãn mới từ ảnh gốc</a>.</p>
                     <p>Ground Truth (GT) là mask chuẩn được gán nhãn độc lập: trắng (255) là vùng màu mục tiêu, đen (0) là nền. Không dùng mask HSV dự đoán làm GT.</p>
                     <p>1. Tải ảnh, chọn màu và áp dụng xử lý. 2. Chọn GT đúng ảnh và đúng màu. 3. Bấm Đánh Giá để so GT với <strong>mask sau Morphology</strong>.</p>
                     <p class="info">GT bắt buộc là PNG một kênh, uint8 (8-bit), chỉ chứa 0/255 và cùng kích thước ảnh sau xoay EXIF. Không dùng JPEG/RGB/RGBA; hệ thống không tự resize hay threshold.</p>
+                    <p id="stageMetrics" class="info"></p>
                     <p class="info">Pixel Accuracy: tỷ lệ pixel đúng trên toàn ảnh, có thể cao khi nền chiếm nhiều diện tích. IoU: phần giao / phần hợp của vùng mục tiêu; càng gần 100% càng khớp GT. Cần đọc cùng nhau và kiểm tra GT đúng cặp.</p>
                     <p id="evaluationState" class="info" role="status" aria-live="polite"></p>
                     <button class="btn btn-secondary" type="button" id="evaluationProcessBtn" onclick="processImage()">Áp dụng xử lý hiện tại trước khi đánh giá</button>

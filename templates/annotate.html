@@ -1,0 +1,17 @@
+<!doctype html><html lang="vi"><meta charset="utf-8"><title>Vẽ nhãn tham chiếu</title>
+<style>body{font:16px system-ui;max-width:1100px;margin:24px auto}canvas{max-width:100%;border:1px solid #aaa;cursor:crosshair}button,input{margin:6px;padding:8px}</style>
+<h1>Vẽ nhãn tham chiếu độc lập</h1>
+<p>Mở ảnh gốc, bấm các điểm quanh vùng màu mục tiêu. Đóng từng vùng bằng nút Thêm vùng. Có thể vẽ nhiều vùng; dùng Trừ vùng để bỏ lá, cuống, lỗ hoặc phản sáng theo quy tắc đã chốt. Công cụ không sử dụng dự đoán HSV.</p>
+<p>Vẽ theo màu mục tiêu, không mặc nhiên lấy cả vật thể. Phóng to trang khi cần; nhãn được xuất theo kích thước gốc. Kiểm tra kỹ đường biên trước khi tải và ghi tên người gán nhãn. Đây là công cụ polygon đơn giản, chưa có sửa từng đỉnh hoặc lưu phiên.</p>
+<input id="file" type="file" accept="image/*"><button onclick="commit(false)">Thêm vùng</button><button onclick="commit(true)">Trừ vùng</button><button onclick="points.pop();render()">Bỏ điểm cuối</button><button onclick="regions.pop();points=[];render()">Bỏ vùng cuối</button><button onclick="save()">Tải nhãn PNG</button>
+<p id="info">Chưa mở ảnh.</p><canvas id="view"></canvas>
+<script>
+const view=document.getElementById('view'),ctx=view.getContext('2d'),mask=document.createElement('canvas'),mctx=mask.getContext('2d');
+let image=null,points=[],regions=[],stem='annotation';
+document.getElementById('file').onchange=async e=>{const f=e.target.files[0];if(!f)return;image=await createImageBitmap(f,{imageOrientation:'from-image'});view.width=mask.width=image.width;view.height=mask.height=image.height;stem=f.name.replace(/\.[^.]+$/,'');regions=[];points=[];render();document.getElementById('info').textContent=`${f.name}: ${image.width} × ${image.height}. Nhãn cần được kiểm tra trước khi đánh giá.`;};
+view.onclick=e=>{if(!image)return;const r=view.getBoundingClientRect();points.push([(e.clientX-r.left)*view.width/r.width,(e.clientY-r.top)*view.height/r.height]);render();};
+function polygon(c,pts){c.beginPath();pts.forEach((p,i)=>i?c.lineTo(...p):c.moveTo(...p));c.closePath();}
+function render(){if(!image)return;ctx.drawImage(image,0,0);mctx.fillStyle='black';mctx.fillRect(0,0,mask.width,mask.height);for(const r of regions){polygon(mctx,r.points);mctx.fillStyle=r.subtract?'black':'white';mctx.fill();polygon(ctx,r.points);ctx.fillStyle=r.subtract?'rgba(255,50,50,.3)':'rgba(0,255,80,.3)';ctx.fill();}if(points.length){polygon(ctx,points);ctx.strokeStyle='red';ctx.lineWidth=Math.max(2,view.width/400);ctx.stroke();}}
+function commit(subtract){if(points.length<3){alert('Cần ít nhất 3 điểm.');return;}regions.push({points:[...points],subtract});points=[];render();}
+function save(){if(!image||!regions.length){alert('Hãy vẽ vùng trước.');return;}if(points.length){alert('Hãy đóng hoặc bỏ vùng đang vẽ trước khi xuất.');return;}render();const d=mctx.getImageData(0,0,mask.width,mask.height);for(let i=0;i<d.data.length;i+=4){const v=d.data[i]>=128?255:0;d.data[i]=d.data[i+1]=d.data[i+2]=v;d.data[i+3]=255;}mctx.putImageData(d,0,0);mask.toBlob(blob=>{const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=stem+'_draft.png';a.click();URL.revokeObjectURL(u);});}
+</script></html>

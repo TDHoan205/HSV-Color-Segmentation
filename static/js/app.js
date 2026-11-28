@@ -104,7 +104,7 @@ function switchTab(tabName) {
     document.getElementById(tabName).classList.add('active');
     
     // Activate nav item
-    event.target.closest('.nav-item').classList.add('active');
+    document.querySelector(`.nav-item[href="#${tabName}"]`)?.classList.add('active');
 }
 
 let uploadSeq = 0;
@@ -242,6 +242,8 @@ function morphSetMessage(msg) {
 }
 
 function markMetricsStale(reason) {
+    const stageMetrics = document.getElementById('stageMetrics');
+    if (stageMetrics) stageMetrics.textContent = '';
     workflowNote = reason;
     ['metricsDisplay', 'confusionMatrix', 'visualizationDiv'].forEach(id => {
         const el = document.getElementById(id);
@@ -392,6 +394,7 @@ function processImage() {
             document.getElementById('maskRaw').src = data.mask_raw;
             document.getElementById('maskMedian').src = data.mask_median;
             document.getElementById('maskMorph').src = data.mask_morph;
+            document.getElementById('segmentedImage').src = data.segmented;
             renderBeforeAfter(data);
             
             // Display statistics
@@ -451,6 +454,9 @@ function evaluateResults() {
         } else {
             if (seq !== evaluateSeq || session !== currentSessionId || run !== currentRunId || data.run_id !== run) return;
             displayMetrics(data.metrics);
+            const labels = {raw: 'HSV thô', median: 'Sau Median', morph: 'Sau hình thái học'};
+            document.getElementById('stageMetrics').textContent = Object.entries(data.stage_metrics || {})
+                .map(([stage, m]) => `${labels[stage]}: Accuracy ${(m.pixel_accuracy * 100).toFixed(2)}%, IoU ${(m.iou * 100).toFixed(2)}%`).join(' → ');
             workflowNote = `Đã đánh giá lượt ${run} bằng GT đã chọn. Đổi ảnh, GT, màu hoặc thông số / xử lý lại thì cần đánh giá lại.`;
             updateWorkflowState();
             clearMetricsStale();

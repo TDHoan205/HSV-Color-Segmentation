@@ -48,6 +48,8 @@ if not os.path.exists(UPLOAD_FOLDER):
     os.makedirs(UPLOAD_FOLDER)
 
 app = Flask(__name__)
+from src.annotation_review import review as annotation_review_blueprint
+app.register_blueprint(annotation_review_blueprint)
 app.config['UPLOAD_FOLDER'] = UPLOAD_FOLDER
 app.config['MAX_CONTENT_LENGTH'] = MAX_FILE_SIZE
 
@@ -185,6 +187,12 @@ def load_image_safe(filepath):
 def index():
     """Trang chủ"""
     return render_template('index.html')
+
+
+@app.route('/annotate')
+def annotate():
+    """Independent polygon annotation; no predictions are loaded."""
+    return render_template('annotate.html')
 
 
 @app.route('/api/upload', methods=['POST'])
@@ -386,6 +394,7 @@ def process_image():
             'mask_raw': image_to_base64(mask_raw),
             'mask_median': image_to_base64(mask_median),
             'mask_morph': image_to_base64(mask_morph),
+            'segmented': image_to_base64(cv2.bitwise_and(image_bgr, image_bgr, mask=mask_morph)),
             'image_dimensions': {
                 'width': image_bgr.shape[1],
                 'height': image_bgr.shape[0],
@@ -474,10 +483,13 @@ def evaluate():
         with session_lock:
             run_id_at_start = entry.get('run_id', 0)
             pred_mask = entry['mask_morph']
+            stage_masks = {stage: entry[f'mask_{stage}'] for stage in ('raw', 'median', 'morph')}
         gt_mask = read_strict_gt(raw, pred_mask.shape)
         
         evaluator = SegmentationEvaluator()
-        metrics = evaluator.compute_metrics(pred_mask, gt_mask)
+        stage_metrics = {stage: evaluator.compute_metrics(mask, gt_mask)
+                         for stage, mask in stage_masks.items()}
+        metrics = stage_metrics['morph']
         vis = evaluator.create_visualization(pred_mask, gt_mask)
         
         # Chỉ lưu nếu run chưa đổi trong lúc tính (tránh metrics stale)
@@ -495,6 +507,7 @@ def evaluate():
         return jsonify({
             'status': 'success',
             'metrics': metrics,
+            'stage_metrics': stage_metrics,
             'visualization': image_to_base64(vis),
             'run_id': run_id_at_start,
         })

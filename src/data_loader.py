@@ -436,9 +436,9 @@ MANIFEST_COLUMNS = [
     'scenario', 'lighting', 'background', 'group_id', 'split', 'status', 'exclusion_reason',
     'next_action',
 ]
-MANIFEST_STATUSES = ('approved', 'pending_annotation', 'invalid', 'excluded')
+MANIFEST_STATUSES = ('approved', 'pending_annotation', 'pending_review', 'invalid', 'excluded')
 MANIFEST_SPLITS = ('tuning', 'final_test', 'synthetic_reference', 'none')
-MANIFEST_DATA_TYPES = ('real', 'synthetic')
+MANIFEST_DATA_TYPES = ('real', 'synthetic', 'unknown')
 _PNG_SIGNATURE = b'\x89PNG\r\n\x1a\n'
 
 
