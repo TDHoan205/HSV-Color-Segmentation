@@ -48,6 +48,9 @@ if not os.path.exists(UPLOAD_FOLDER):
     os.makedirs(UPLOAD_FOLDER)
 
 app = Flask(__name__)
+# Local files may change while the demo server is running. Reload templates
+# so new JavaScript is never paired with an older cached HTML layout.
+app.config['TEMPLATES_AUTO_RELOAD'] = True
 from src.annotation_review import review as annotation_review_blueprint
 app.register_blueprint(annotation_review_blueprint)
 app.config['UPLOAD_FOLDER'] = UPLOAD_FOLDER

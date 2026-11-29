@@ -1,5 +1,9 @@
 # Python
 venv/
+.venv-report/
+
+# Báo cáo chỉ lưu cục bộ, không đưa lên Git
+report/
 __pycache__/
 *.pyc
 *.pyo
